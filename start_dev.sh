@@ -35,9 +35,17 @@ else
     echo "   ℹ️ Redis se iniciará en su panel dedicado de Tmux."
 fi
 
+# 3. Aplicar migraciones pendientes
+echo "🔄 Verificando y aplicando migraciones de base de datos..."
+if [ -f "env/bin/python" ]; then
+    ./env/bin/python manage.py migrate --noinput
+elif command -v python3 &>/dev/null; then
+    python3 manage.py migrate --noinput
+fi
+
 echo "🚀 Iniciando sesión Tmux ($SESSION_NAME)..."
 
-# 3. Configurar Tmux
+# 4. Configurar Tmux
 tmux has-session -t "$SESSION_NAME" 2>/dev/null
 
 if [ $? != 0 ]; then
@@ -73,7 +81,7 @@ if [ $? != 0 ]; then
   tmux select-pane -t "$PANE_DJANGO"
 fi
 
-# 4. Lanzar la interfaz para conectarse a la sesión
+# 5. Lanzar la interfaz para conectarse a la sesión
 if [ -t 1 ]; then
   tmux attach -t "$SESSION_NAME"
 else
