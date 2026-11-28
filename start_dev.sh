@@ -1,6 +1,17 @@
 #!/bin/bash
 
 # ==============================================================================
+# SALVAGUARDA DE ENTORNO: Evitar ejecución accidental en producción / VPS
+# ==============================================================================
+if [ -f "/.dockerenv" ] || [ "$USER" = "ubuntu" ] || [ "$ENVIRONMENT" = "production" ]; then
+    echo "❌ Error: Este script es EXCLUSIVAMENTE para desarrollo local en tu PC personal."
+    echo "👉 En el servidor VPS debes usar comandos de Docker Compose:"
+    echo "   - Iniciar/Actualizar: docker compose up -d"
+    echo "   - Detener servicios:  docker compose stop (o down)"
+    exit 1
+fi
+
+# ==============================================================================
 # SCRIPT DE INICIO - PROYECTO FIN DE MASTER (VERSIÓN TMUX)
 # ==============================================================================
 SCRIPT_PATH="$(realpath "${BASH_SOURCE[0]}")"
