@@ -46,9 +46,3 @@ class ProfilesConfig(AppConfig):
 
         # Conectar sincronización automática del Site por defecto en post_migrate
         post_migrate.connect(sync_default_site, sender=self)
-
-        # Hacer que el email sea único a nivel de validación de Django
-        from django.contrib.auth.models import User
-        User._meta.get_field('email')._unique = True
-        User._meta.get_field('email').blank = False
-        User._meta.get_field('email').null = False
