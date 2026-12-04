@@ -650,4 +650,90 @@ class PostMultiContentAndPdfTests(TestCase):
         self.assertEqual(event.plain_text_description, "Ven a la sesión Práctica libre")
 
 
+@override_settings(
+    DEBUG=True,
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    },
+)
+class EventFormTemplateAndViewTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="event_creator", email="creator@test.com", password="password123"
+        )
+        self.hobby = Hobby.objects.create(name="Acupuntura")
+
+    def test_event_create_page_renders_accessible_form_and_assets(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("posts:event_create"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="eventForm"')
+        self.assertNotContains(response, 'class="needs-validation"')
+        self.assertContains(response, 'id="submit-btn"')
+        self.assertContains(response, 'id="btn-spinner"')
+        self.assertContains(response, 'id="error-hobby"')
+        self.assertContains(response, 'id="error-description"')
+        self.assertContains(response, "tom-select.bootstrap5.min.css")
+        self.assertContains(response, "js/event-form.js")
+
+    def test_event_create_post_renders_non_field_errors(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            reverse("posts:event_create"),
+            {
+                "title": "Taller sin ubicacion",
+                "description": "<p>Contenido valido</p>",
+                "hobby": self.hobby.pk,
+                "is_online": False,
+                "location": "",
+                "event_date": (timezone.now() + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M"),
+                "max_participants": 10,
+                "level": "beginner",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            "Debes especificar un lugar físico si el evento no es online.",
+        )
+
+    def test_event_create_post_online_event_succeeds(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            reverse("posts:event_create"),
+            {
+                "title": "Webinar Acupuntura",
+                "description": "<p>Sesión online en directo</p>",
+                "hobby": self.hobby.pk,
+                "is_online": "on",
+                "stream_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                "location": "",
+                "event_date": (timezone.now() + timedelta(days=4)).strftime("%Y-%m-%dT%H:%M"),
+                "max_participants": 25,
+                "level": "all",
+            },
+        )
+
+        self.assertRedirects(response, reverse("posts:event_list"))
+        event = Event.objects.get(title="Webinar Acupuntura")
+        self.assertTrue(event.is_online)
+        self.assertEqual(event.hobby, self.hobby)
+        self.assertEqual(
+            event.attendances.get(user=self.user).attendance_type,
+            "online",
+        )
+
+    def test_tomselect_border_rules_present_in_stylesheet(self):
+        from django.conf import settings
+        css_path = settings.BASE_DIR / "static" / "css" / "style.css"
+        css = css_path.read_text(encoding="utf-8")
+        self.assertIn(".ts-wrapper.form-select .ts-control", css)
+        self.assertIn("[data-bs-theme=\"dark\"] .ts-wrapper.form-select .ts-control", css)
+        self.assertIn("border: 1px solid var(--bs-border-color) !important;", css)
+
+
+
 
