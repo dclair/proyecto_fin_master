@@ -120,6 +120,19 @@ h1, h2, h3, h4, h5, h6 {
 
 h1, h2 { text-shadow: none; }
 
+/* Los headings dentro de cabeceras o contenedores con color explícito heredan su contraste */
+.card-header.text-white :is(h1, h2, h3, h4, h5, h6),
+.card-header.text-dark :is(h1, h2, h3, h4, h5, h6),
+.bg-hubs.text-white :is(h1, h2, h3, h4, h5, h6) {
+    color: inherit;
+}
+
+/* Mantiene el verde oscuro institucional en cabeceras primarias en Dark Mode para conservar alto contraste con texto blanco */
+[data-bs-theme="dark"] .card-header.bg-primary.text-white {
+    background-color: #234938 !important;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
 .text-hubs { color: var(--hubs-primary); }
 .border-hubs { border-color: var(--hubs-accent); }
 

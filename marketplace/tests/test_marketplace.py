@@ -112,3 +112,85 @@ class MarketplaceTests(TestCase):
             user=staff_user,
         )
         self.assertTrue(form_post.is_valid(), form_post.errors)
+
+    def test_listing_create_form_header_and_spinner_markup(self):
+        self.client.force_login(self.seller)
+        response = self.client.get(reverse("marketplace:listing_create"))
+        self.assertEqual(response.status_code, 200)
+
+        # Cabecera verde oscuro con título blanco explícito
+        self.assertContains(response, 'class="card-header bg-primary text-white p-4"')
+        self.assertContains(response, '<h2 class="h4 mb-0 text-white" id="listing-form-title">')
+        self.assertContains(response, "Publicar Nuevo Anuncio")
+
+        # Botón submit con spinner, icono y texto de carga
+        self.assertContains(response, 'id="submit-btn"')
+        self.assertContains(response, 'id="btn-spinner"')
+        self.assertContains(response, 'id="btn-icon"')
+        self.assertContains(response, 'id="btn-text"')
+        self.assertContains(response, 'data-loading-text="Publicando anuncio..."')
+        self.assertContains(response, "Publicar Anuncio")
+        self.assertContains(response, "community-hub.js")
+        self.assertContains(response, "style.css")
+
+    def test_listing_update_form_header_and_spinner_markup(self):
+        self.client.force_login(self.seller)
+        response = self.client.get(reverse("marketplace:listing_update", kwargs={"slug": self.listing.slug}))
+        self.assertEqual(response.status_code, 200)
+
+        # Cabecera verde oscuro con título blanco explícito en edición
+        self.assertContains(response, 'class="card-header bg-primary text-white p-4"')
+        self.assertContains(response, '<h2 class="h4 mb-0 text-white" id="listing-form-title">')
+        self.assertContains(response, f"Editar Anuncio: {self.listing.title}")
+
+        # Botón submit con spinner, icono y texto de carga en edición
+        self.assertContains(response, 'id="submit-btn"')
+        self.assertContains(response, 'id="btn-spinner"')
+        self.assertContains(response, 'id="btn-icon"')
+        self.assertContains(response, 'id="btn-text"')
+        self.assertContains(response, 'data-loading-text="Guardando cambios..."')
+        self.assertContains(response, "Guardar Cambios")
+
+    def test_listing_create_and_update_post_flow(self):
+        self.client.force_login(self.seller)
+
+        # 1. Creación vía POST
+        create_response = self.client.post(
+            reverse("marketplace:listing_create"),
+            data={
+                "hobby": self.hobby.pk,
+                "title": "Aceites Esenciales Bio",
+                "description": "Lote completo de aceites esenciales para consulta",
+                "price": "45.00",
+                "listing_type": "SALE",
+                "status": "AVAILABLE",
+            },
+        )
+        created_listing = Listing.objects.get(title="Aceites Esenciales Bio")
+        self.assertEqual(created_listing.seller, self.seller)
+        self.assertRedirects(
+            create_response,
+            reverse("marketplace:listing_detail", kwargs={"slug": created_listing.slug}),
+            fetch_redirect_response=False,
+        )
+
+        # 2. Edición vía POST
+        update_response = self.client.post(
+            reverse("marketplace:listing_update", kwargs={"slug": created_listing.slug}),
+            data={
+                "hobby": self.hobby.pk,
+                "title": "Aceites Esenciales Bio Actualizados",
+                "description": "Lote actualizado con difusor incluido",
+                "price": "55.00",
+                "listing_type": "SALE",
+                "status": "RESERVED",
+            },
+        )
+        created_listing.refresh_from_db()
+        self.assertEqual(created_listing.title, "Aceites Esenciales Bio Actualizados")
+        self.assertEqual(created_listing.status, "RESERVED")
+        self.assertRedirects(
+            update_response,
+            reverse("marketplace:listing_detail", kwargs={"slug": created_listing.slug}),
+            fetch_redirect_response=False,
+        )

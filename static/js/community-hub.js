@@ -208,8 +208,37 @@ const CommunityHub = {
          * Esta función ahora escucha CUALQUIER formulario con la clase .js-form-loading
          * o el botón específico #submit-btn.
          */
+        const resetSubmitButton = () => {
+            const submitBtn = document.getElementById('submit-btn');
+            if (!submitBtn) return;
+
+            const spinner = document.getElementById('btn-spinner');
+            const icon = document.getElementById('btn-icon');
+            const text = document.getElementById('btn-text');
+
+            submitBtn.disabled = false;
+            submitBtn.removeAttribute('aria-busy');
+            if (spinner) spinner.classList.add('d-none');
+            if (icon) icon.classList.remove('d-none');
+            if (text && submitBtn.dataset.originalText) {
+                text.textContent = submitBtn.dataset.originalText;
+            }
+        };
+
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) {
+                resetSubmitButton();
+            }
+        });
+
         document.addEventListener('submit', function(e) {
+            if (e.defaultPrevented) return;
+
             const form = e.target;
+            if (!(form instanceof HTMLFormElement)) return;
+            if (!form.noValidate && typeof form.checkValidity === 'function' && !form.checkValidity()) {
+                return;
+            }
             
             // Caso A: Formularios de la lista de eventos (.js-form-loading)
             if (form.classList.contains('js-form-loading')) {
@@ -223,20 +252,27 @@ const CommunityHub = {
                     
                     button.disabled = true;
                     button.classList.add('disabled');
+                    button.setAttribute('aria-busy', 'true');
                 }
             }
             
-            // Caso B: El botón único de "Crear Post" (#submit-btn)
+            // Caso B: El botón único de envío (#submit-btn)
             const submitBtn = document.getElementById('submit-btn');
-            if (submitBtn && form.contains(submitBtn)) {
+            if (submitBtn && form.contains(submitBtn) && !submitBtn.disabled) {
                 const spinner = document.getElementById('btn-spinner');
                 const icon = document.getElementById('btn-icon');
                 const text = document.getElementById('btn-text');
 
                 submitBtn.disabled = true;
+                submitBtn.setAttribute('aria-busy', 'true');
                 if (spinner) spinner.classList.remove('d-none');
                 if (icon) icon.classList.add('d-none');
-                if (text) text.innerText = "Procesando...";
+                if (text) {
+                    if (!submitBtn.dataset.originalText) {
+                        submitBtn.dataset.originalText = text.textContent;
+                    }
+                    text.textContent = submitBtn.dataset.loadingText || "Procesando...";
+                }
             }
         });
     }
